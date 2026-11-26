@@ -57,7 +57,7 @@ dialog input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid va
 .err{color:var(--pink);font-size:.85rem;min-height:1.2em;margin-top:10px}
 .row{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:16px}
 .link{background:none;border:0;color:var(--sky);cursor:pointer;padding:0}
-.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.9rem}
+.toast{max-width:90vw;text-align:center;position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.9rem}
 .hidden{display:none!important}
 @media (prefers-reduced-motion:reduce){.note{animation:none}}
 </style>
@@ -101,7 +101,7 @@ dialog input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid va
 </dialog>
 <div class="toast hidden" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
 <script>
 // 1) Paste your values from Supabase > Project Settings > API
 const SUPABASE_URL = "https://npzpihnngjvxwzzuqpcy.supabase.co";
@@ -111,7 +111,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 let user = null, signup = false;
 
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hidden'),2600)}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hidden'),6000)}
 function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';return Math.floor(s/86400)+' d ago'}
 
 function card(p){
@@ -127,12 +127,12 @@ function syncEmpty(){$('empty').classList.toggle('hidden',$('wall').children.len
 
 async function load(){
   const {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false}).limit(60);
-  if(error){toast('Could not load the wall. Check your Supabase keys.');return}
+  if(error){toast('Load failed: '+error.message);return}
   $('wall').replaceChildren(...data.map(card));syncEmpty();
 }
 async function removePost(id){
   const {error}=await db.from('posts').delete().eq('id',id);
-  if(error)toast('Could not delete that vibe.');
+  if(error)toast('Delete failed: '+error.message);
 }
 
 db.channel('wall').on('postgres_changes',{event:'*',schema:'public',table:'posts'},payload=>{
@@ -178,7 +178,7 @@ $('compose').onsubmit=async e=>{
   const body=$('body').value.trim();if(!body)return;
   const author=user.user_metadata?.name||user.email.split('@')[0];
   const {error}=await db.from('posts').insert({body,author,hue:+$('hue').value});
-  if(error){toast('Could not post. Try again.');return}
+  if(error){toast('Post failed: '+error.message);return}
   $('body').value='';$('count').textContent=140;
 };
 </script>
