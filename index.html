@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vibe Wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#12113a; --ink2:#1b1a4d; --paper:#f4f2ff; --muted:#9d9bd1;
+  --pink:#ff5d8f; --sky:#5ce1ff; --line:rgba(255,255,255,.12);
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  font-family:'DM Sans',system-ui,sans-serif;color:var(--paper);min-height:100vh;
+  background:
+    radial-gradient(900px 500px at 85% -10%,rgba(255,93,143,.28),transparent 60%),
+    radial-gradient(800px 500px at 0% 10%,rgba(92,225,255,.18),transparent 60%),
+    var(--ink);
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:44px}
+.logo{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:1.25rem;letter-spacing:-.02em}
+.who{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted)}
+.btn{border:1px solid var(--line);background:rgba(255,255,255,.06);padding:9px 16px;border-radius:999px;cursor:pointer;transition:background .2s}
+.btn:hover{background:rgba(255,255,255,.14)}
+.btn.primary{background:linear-gradient(90deg,var(--pink),#ff8a5d);border:0;color:#2a0b18;font-weight:500}
+h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(2.4rem,7vw,4.6rem);line-height:.98;letter-spacing:-.035em;max-width:11ch}
+.sub{color:var(--muted);margin:16px 0 28px;max-width:44ch;line-height:1.5}
+.compose{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:12px;margin-bottom:40px}
+.compose input[type=text]{flex:1 1 240px;background:transparent;border:0;padding:10px 12px;font-size:1.05rem}
+.compose input[type=text]::placeholder{color:var(--muted)}
+.compose input[type=text]:focus-visible{outline:0}
+.hue{width:120px;accent-color:var(--pink)}
+.count{font-size:.8rem;color:var(--muted);width:34px;text-align:right}
+.wall{columns:3 260px;column-gap:16px}
+.note{break-inside:avoid;margin:0 0 16px;padding:18px 18px 14px;border-radius:20px;color:#14123a;
+  background:hsl(var(--h) 90% 78%);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+.note:nth-child(3n+1){border-radius:28px 12px 28px 12px}
+.note:nth-child(3n+2){border-radius:12px 28px 12px 28px}
+.note p{font-family:'Bricolage Grotesque',sans-serif;font-weight:500;font-size:1.25rem;line-height:1.25;overflow-wrap:anywhere}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:.8rem;opacity:.7}
+.meta button{background:none;border:0;cursor:pointer;text-decoration:underline;font-size:.8rem}
+.empty{color:var(--muted);padding:40px 0}
+@keyframes pop{from{transform:scale(.8) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+dialog{margin:auto;border:1px solid var(--line);border-radius:22px;background:var(--ink2);color:var(--paper);padding:26px;width:min(380px,92vw)}
+dialog::backdrop{background:rgba(8,8,30,.7)}
+dialog h2{font-family:'Bricolage Grotesque',sans-serif;margin-bottom:16px}
+dialog label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+dialog input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--ink)}
+.err{color:var(--pink);font-size:.85rem;min-height:1.2em;margin-top:10px}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:16px}
+.link{background:none;border:0;color:var(--sky);cursor:pointer;padding:0}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.9rem}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){.note{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Vibe Wall</div>
+    <div class="who">
+      <span id="who"></span>
+      <button class="btn" id="authBtn">Sign in</button>
+    </div>
+  </header>
+
+  <h1>What's your vibe today?</h1>
+  <p class="sub">Post one line. It lands on the wall for everyone, live.</p>
+
+  <form class="compose" id="compose">
+    <input type="text" id="body" maxlength="140" placeholder="Shipping something small and shiny" aria-label="Your vibe" autocomplete="off">
+    <input type="range" class="hue" id="hue" min="0" max="360" value="330" aria-label="Note color">
+    <span class="count" id="count">140</span>
+    <button class="btn primary" type="submit">Post vibe</button>
+  </form>
+
+  <div class="wall" id="wall" aria-live="polite"></div>
+  <p class="empty hidden" id="empty">The wall is empty. Be the first to post.</p>
+</div>
+
+<dialog id="authDlg">
+  <h2 id="authTitle">Sign in</h2>
+  <form id="authForm">
+    <div id="nameRow" class="hidden"><label for="name">Display name</label><input id="name" maxlength="24" autocomplete="nickname"></div>
+    <label for="email">Email</label><input id="email" type="email" required autocomplete="email">
+    <label for="pw">Password (min 6 characters)</label><input id="pw" type="password" minlength="6" required autocomplete="current-password">
+    <div class="err" id="authErr" role="alert"></div>
+    <div class="row">
+      <button type="button" class="link" id="switchMode">Create an account</button>
+      <button class="btn primary" type="submit" id="authSubmit">Sign in</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast hidden" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// 1) Paste your values from Supabase > Project Settings > API
+const SUPABASE_URL = "https://npzpihnngjvxwzzuqpcy.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_nmfxBDNflYd-Re4p_l6Csw_F-xumO-1";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+let user = null, signup = false;
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hidden'),2600)}
+function ago(d){const s=(Date.now()-new Date(d))/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' h ago';return Math.floor(s/86400)+' d ago'}
+
+function card(p){
+  const el=document.createElement('article');el.className='note';el.dataset.id=p.id;el.style.setProperty('--h',p.hue);
+  const t=document.createElement('p');t.textContent=p.body;
+  const m=document.createElement('div');m.className='meta';
+  const a=document.createElement('span');a.textContent=p.author+' · '+ago(p.created_at);
+  m.append(a);
+  if(user&&user.id===p.user_id){const d=document.createElement('button');d.textContent='Delete';d.onclick=()=>removePost(p.id);m.append(d)}
+  el.append(t,m);return el;
+}
+function syncEmpty(){$('empty').classList.toggle('hidden',$('wall').children.length>0)}
+
+async function load(){
+  const {data,error}=await db.from('posts').select('*').order('created_at',{ascending:false}).limit(60);
+  if(error){toast('Could not load the wall. Check your Supabase keys.');return}
+  $('wall').replaceChildren(...data.map(card));syncEmpty();
+}
+async function removePost(id){
+  const {error}=await db.from('posts').delete().eq('id',id);
+  if(error)toast('Could not delete that vibe.');
+}
+
+db.channel('wall').on('postgres_changes',{event:'*',schema:'public',table:'posts'},payload=>{
+  if(payload.eventType==='INSERT'){
+    if(!document.querySelector(`[data-id="${payload.new.id}"]`))$('wall').prepend(card(payload.new));
+  }else if(payload.eventType==='DELETE'){
+    document.querySelector(`[data-id="${payload.old.id}"]`)?.remove();
+  }
+  syncEmpty();
+}).subscribe();
+
+function renderAuth(){
+  $('who').textContent=user?(user.user_metadata?.name||user.email.split('@')[0]):'';
+  $('authBtn').textContent=user?'Sign out':'Sign in';
+  load();
+}
+db.auth.onAuthStateChange((_e,s)=>{user=s?.user??null;renderAuth()});
+db.auth.getSession().then(({data})=>{user=data.session?.user??null;renderAuth()});
+
+$('authBtn').onclick=async()=>{ if(user){await db.auth.signOut();toast('Signed out')} else $('authDlg').showModal() };
+$('switchMode').onclick=()=>{
+  signup=!signup;
+  $('authTitle').textContent=signup?'Create account':'Sign in';
+  $('authSubmit').textContent=signup?'Create account':'Sign in';
+  $('switchMode').textContent=signup?'I have an account':'Create an account';
+  $('nameRow').classList.toggle('hidden',!signup);$('authErr').textContent='';
+};
+$('authForm').onsubmit=async e=>{
+  e.preventDefault();$('authErr').textContent='';
+  const email=$('email').value.trim(),password=$('pw').value;
+  const res=signup
+    ?await db.auth.signUp({email,password,options:{data:{name:$('name').value.trim()||email.split('@')[0]}}})
+    :await db.auth.signInWithPassword({email,password});
+  if(res.error){$('authErr').textContent=res.error.message;return}
+  if(signup&&!res.data.session){$('authErr').textContent='Check your email to confirm, then sign in.';return}
+  $('authDlg').close();toast('Welcome in');
+};
+
+$('body').oninput=e=>{$('count').textContent=140-e.target.value.length};
+$('compose').onsubmit=async e=>{
+  e.preventDefault();
+  if(!user){$('authDlg').showModal();return}
+  const body=$('body').value.trim();if(!body)return;
+  const author=user.user_metadata?.name||user.email.split('@')[0];
+  const {error}=await db.from('posts').insert({body,author,hue:+$('hue').value});
+  if(error){toast('Could not post. Try again.');return}
+  $('body').value='';$('count').textContent=140;
+};
+</script>
+</body>
+</html>
